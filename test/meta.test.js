@@ -1,6 +1,6 @@
 const test = require('node:test')
 const assert = require('node:assert')
-const { detailUrl, regionSuffix, applyMeta, parseDetailRows, parseListRows } = require('../lib/meta')
+const { cleanGenre, detailUrl, regionSuffix, applyMeta, parseDetailRows, parseListRows } = require('../lib/meta')
 
 test('detailUrl', () => {
     assert.strictEqual(detailUrl('https://psxdatacenter.com/ulist.html', 'games/U/A/SLUS-00001.html'), 'https://psxdatacenter.com/games/U/A/SLUS-00001.html')
@@ -57,11 +57,16 @@ test('applyMeta', () => {
         developer: 'Capcom',
         publisher: 'Capcom',
         users: 2,
-        genre: 'Action',
+        genre: 'Survival Horror / Action',
     })
 })
 
-test('applyMeta maps sports genres', () => {
-    assert.strictEqual(applyMeta({}, { 'genre / style': 'Golf' }).genre, 'Sports')
-    assert.strictEqual(applyMeta({}, { 'genre / style': 'Puzzle' }).genre, 'Puzzle')
+test('cleanGenre keeps every genre in libretro-database terms', () => {
+    assert.strictEqual(cleanGenre('Action  / Shooter / Survival Horror.'), 'Action / Shooter / Survival Horror')
+    assert.strictEqual(cleanGenre('Racing  / Driving'), 'Racing')
+    assert.strictEqual(cleanGenre('RPG  / Action'), 'Role-playing (RPG) / Action')
+    assert.strictEqual(cleanGenre('Adventure  ( First Person perspective )'), 'Adventure')
+    assert.strictEqual(cleanGenre("First person Shooter"), 'First Person Shooter')
+    assert.strictEqual(cleanGenre("Beat'em up, Platformer."), "Beat'em Up / Platform")
+    assert.strictEqual(cleanGenre('Tactical RPG'), 'Tactical RPG')
 })
