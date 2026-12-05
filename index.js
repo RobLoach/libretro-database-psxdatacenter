@@ -1,4 +1,4 @@
-const puppeteer = require('puppeteer')
+const { chromium } = require('playwright')
 const fs = require('fs')
 const pkg = require('./package.json')
 const sortArray = require('sort-array')
@@ -71,19 +71,11 @@ async function retrieveList(url, page) {
  * Scrap information and construct the DATs.
  */
 async function constructDats() {
-    const browser = await puppeteer.launch()
+    const browser = await chromium.launch({ headless: true })
     const page = await browser.newPage()
-    await page.setRequestInterception(true)
 
-    // Disable loading images.
-    page.on('request', request => {
-        if (request.resourceType() == 'document') {
-            request.continue()
-        }
-        else {
-            request.abort()
-        }
-    })
+    // Only load the HTML documents; skip images, styles and scripts.
+    await page.route('**/*', route => route.request().resourceType() === 'document' ? route.continue() : route.abort())
 
     for (let databaseName in databases) {
         console.log(databaseName)
