@@ -27,3 +27,7 @@ test('cleanFilename', () => {
     assert.strictEqual(cleanFilename('007: The World is Not Enough (USA)'), '007 - The World is Not Enough (USA)')
     assert.strictEqual(cleanFilename('A: B: C* D/E'), 'A - B - C DE')
 })
+
+test('cleanTitle fixes official titles from detail pages', () => {
+    assert.strictEqual(cleanTitle('007 - Tomorrow never dies'), '007 - Tomorrow Never Dies')
+})

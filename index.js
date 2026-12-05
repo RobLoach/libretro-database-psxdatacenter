@@ -95,6 +95,8 @@ async function constructDats() {
                 for (let ser of serials) {
                     if (discNum == 0) {
                         entry = await retrieveMeta(entry, url, page)
+                        // The detail page's title replaces the list's, so clean it again.
+                        entry.name = cleanTitle(entry.name)
                     }
 
                     let title = entry.name + regionSuffix(url)
