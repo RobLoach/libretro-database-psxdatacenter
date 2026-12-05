@@ -2,10 +2,9 @@ const { chromium } = require('playwright')
 const fs = require('fs')
 const pkg = require('./package.json')
 const sortArray = require('sort-array')
-const overrides = require('./overrides')
 const { cleanTitle } = require('./lib/clean')
 const { version, header, datEntry } = require('./lib/dat')
-const { detailUrl, regionSuffix, applyMeta, parseDetailRows, parseListRows } = require('./lib/meta')
+const { gameRegion, gameName, detailUrl, applyMeta, parseDetailRows, parseListRows } = require('./lib/meta')
 const { selectDatabases } = require('./lib/cli')
 const { retry } = require('./lib/retry')
 
@@ -71,7 +70,8 @@ async function retrieveMeta(entry, url, page, failures = []) {
     catch (e) {
         console.log('  Description not found.')
     }
-    return applyMeta(entry, parseDetailRows(rows), description)
+    const languageNames = await page.$$eval('#table13 td', tds => tds.map(td => td.innerText.trim()).filter(Boolean))
+    return applyMeta(entry, parseDetailRows(rows), description, languageNames)
 }
 
 /**
@@ -118,22 +118,15 @@ async function constructDats(databases) {
                     continue
                 }
                 let serials = entry.serial.split('\n')
-                let discNum = 0
-                for (let ser of serials) {
-                    if (discNum == 0) {
-                        entry = await retrieveMeta(entry, url, page, failures)
-                        // The detail page's title replaces the list's, so clean it again.
-                        entry.name = cleanTitle(entry.name)
-                    }
+                entry = await retrieveMeta(entry, url, page, failures)
+                // The detail page's title replaces the list's, so clean it again.
+                entry.name = cleanTitle(entry.name)
 
-                    let title = entry.name + regionSuffix(url)
-                    if (serials.length > 1) {
-                        title += ` (Disc ${++discNum} of ${serials.length})`
-                    }
-
+                for (let [index, ser] of serials.entries()) {
                     finalList.push({
                         serial: ser,
-                        name: overrides.name(title),
+                        name: gameName(entry, url, index + 1, serials.length),
+                        region: gameRegion(entry, url),
                         description: entry.description,
                         releaseyear: entry.releaseyear,
                         releasemonth: entry.releasemonth,

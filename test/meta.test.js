@@ -1,6 +1,6 @@
 const test = require('node:test')
 const assert = require('node:assert')
-const { cleanGenre, detailUrl, regionSuffix, applyMeta, parseDetailRows, parseListRows } = require('../lib/meta')
+const { cleanGenre, languageCodes, gameRegion, gameName, detailUrl, regionSuffix, applyMeta, parseDetailRows, parseListRows } = require('../lib/meta')
 
 test('detailUrl', () => {
     assert.strictEqual(detailUrl('https://psxdatacenter.com/ulist.html', 'games/U/A/SLUS-00001.html'), 'https://psxdatacenter.com/games/U/A/SLUS-00001.html')
@@ -69,4 +69,34 @@ test('cleanGenre keeps every genre in libretro-database terms', () => {
     assert.strictEqual(cleanGenre("First person Shooter"), 'First Person Shooter')
     assert.strictEqual(cleanGenre("Beat'em up, Platformer."), "Beat'em Up / Platform")
     assert.strictEqual(cleanGenre('Tactical RPG'), 'Tactical RPG')
+})
+
+test('applyMeta sets the languages', () => {
+    assert.deepStrictEqual(applyMeta({}, {}, '', ['English', 'German', 'France', 'Danks']).languages, ['En', 'Fr', 'De', 'Da'])
+    assert.strictEqual(applyMeta({}, {}, '', ['Klingon']).languages, undefined)
+})
+
+test('languageCodes', () => {
+    assert.deepStrictEqual(languageCodes(['Italian', 'English', 'Spanish']), ['En', 'Es', 'It'])
+    assert.deepStrictEqual(languageCodes(['French']), ['Fr'])
+    assert.strictEqual(languageCodes(['English', 'Klingon']), undefined)
+    assert.strictEqual(languageCodes([]), undefined)
+})
+
+test('gameRegion uses the country for single-language PAL releases', () => {
+    const plist = 'https://psxdatacenter.com/plist.html'
+    assert.strictEqual(gameRegion({ languages: ['Fr'] }, plist), 'France')
+    assert.strictEqual(gameRegion({ languages: ['En'] }, plist), 'Europe')
+    assert.strictEqual(gameRegion({ languages: ['En', 'Fr'] }, plist), 'Europe')
+    assert.strictEqual(gameRegion({}, plist), 'Europe')
+    assert.strictEqual(gameRegion({ languages: ['Ja'] }, 'https://psxdatacenter.com/psx2/jlist2.html'), 'Japan')
+})
+
+test('gameName adds the region, languages and disc', () => {
+    const plist = 'https://psxdatacenter.com/plist.html'
+    assert.strictEqual(gameName({ name: 'Ape Escape' }, 'https://psxdatacenter.com/ulist.html', 1, 1), 'Ape Escape (USA)')
+    assert.strictEqual(gameName({ name: 'Ape Escape', languages: ['De'] }, plist, 1, 1), 'Ape Escape (Germany)')
+    assert.strictEqual(gameName({ name: 'Final Fantasy VII', languages: ['En', 'Fr'] }, plist, 2, 3), 'Final Fantasy VII (Europe) (En,Fr) (Disc 2 of 3)')
+    assert.strictEqual(gameName({ name: 'Capcom Generations', languages: ['En', 'Fr'] }, plist, 3, 4), 'Capcom Generations - The First Generation (Europe) (Disc 3)')
+    assert.strictEqual(gameName({ name: 'Dino Crisis' }, 'https://psxdatacenter.com/ulist.html', 2, 2), 'Resident Evil 3: Nemesis (USA) (Demo Disk)')
 })

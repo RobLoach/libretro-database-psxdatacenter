@@ -11,11 +11,12 @@ test('header', () => {
 })
 
 test('datEntry', () => {
-    const out = datEntry({ name: '007: The World is Not Enough (USA)', serial: 'SLUS-01272', developer: 'Black Ops Entertainment', users: 1, genre: 'Shooter' })
+    const out = datEntry({ name: '007: The World is Not Enough (USA)', serial: 'SLUS-01272', region: 'USA', developer: 'Black Ops Entertainment', users: 1, genre: 'Shooter' })
     assert.strictEqual(out, `
 game (
 \tname "007: The World is Not Enough (USA)"
 \tserial "SLUS-01272"
+\tregion "USA"
 \tdeveloper "Black Ops Entertainment"
 \tusers "1"
 \tgenre "Shooter"
