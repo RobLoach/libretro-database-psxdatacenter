@@ -29,6 +29,12 @@ npm run scrape -- "Sony - PlayStation"
 npm run scrape -- "Sony - PlayStation 2" --region japan
 ```
 
+Downloaded pages are cached in `cache/`, so later runs only fetch what's new. Use `--refresh` to download everything again:
+
+```
+npm run scrape -- --refresh
+```
+
 Pages that fail to load are retried, then listed at the end and the command exits non-zero. A database whose list page fails is not written.
 
 Title fixes live in `overrides.js`.

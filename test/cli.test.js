@@ -1,6 +1,6 @@
 const test = require('node:test')
 const assert = require('node:assert')
-const { selectDatabases } = require('../lib/cli')
+const { parseCli } = require('../lib/cli')
 
 const databases = {
     'Sony - PlayStation': ['https://psxdatacenter.com/ulist.html', 'https://psxdatacenter.com/jlist.html', 'https://psxdatacenter.com/plist.html'],
@@ -8,15 +8,16 @@ const databases = {
 }
 
 test('selects everything by default', () => {
-    assert.deepStrictEqual(selectDatabases(databases, []), databases)
+    assert.deepStrictEqual(parseCli(databases, []), { databases, refresh: false })
 })
 
 test('filters by database and region', () => {
-    assert.deepStrictEqual(selectDatabases(databases, ['Sony - PlayStation', '--region', 'USA', '--region', 'europe']), {
-        'Sony - PlayStation': ['https://psxdatacenter.com/ulist.html', 'https://psxdatacenter.com/plist.html'],
+    assert.deepStrictEqual(parseCli(databases, ['Sony - PlayStation', '--region', 'USA', '--region', 'europe', '--refresh']), {
+        databases: { 'Sony - PlayStation': ['https://psxdatacenter.com/ulist.html', 'https://psxdatacenter.com/plist.html'] },
+        refresh: true,
     })
 })
 
 test('rejects unknown databases', () => {
-    assert.throws(() => selectDatabases(databases, ['Sega - Saturn']), /Unknown database/)
+    assert.throws(() => parseCli(databases, ['Sega - Saturn']), /Unknown database/)
 })

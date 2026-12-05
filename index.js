@@ -5,7 +5,8 @@ const sortArray = require('sort-array')
 const { cleanTitle } = require('./lib/clean')
 const { version, header, datEntry } = require('./lib/dat')
 const { gameRegion, gameName, detailUrl, applyMeta, parseDetailRows, parseListRows } = require('./lib/meta')
-const { selectDatabases } = require('./lib/cli')
+const { parseCli } = require('./lib/cli')
+const { readCache, writeCache } = require('./lib/cache')
 const { retry } = require('./lib/retry')
 
 /**
@@ -35,12 +36,27 @@ let databases = {
 }
 
 /**
- * Load the given URL, retrying on timeouts and network errors.
+ * Whether to re-download pages that are already cached.
  */
-function goto(page, url) {
-    return retry(() => page.goto(url, { timeout: 30000 }), {
+let refresh = false
+
+/**
+ * Load the given URL from the cache, or download it, retrying on timeouts, network and HTTP errors.
+ */
+async function goto(page, url) {
+    const cached = refresh ? null : readCache(url)
+    if (cached !== null) {
+        return page.setContent(cached, { waitUntil: 'domcontentloaded' })
+    }
+    await retry(async () => {
+        const response = await page.goto(url, { timeout: 30000 })
+        if (!response.ok()) {
+            throw new Error(`HTTP ${response.status()}`)
+        }
+    }, {
         onRetry: (e, attempt) => console.log(`  Retry ${attempt}: ${e.message.split('\n')[0]}`)
     })
+    writeCache(url, await page.content())
 }
 
 /**
@@ -169,7 +185,11 @@ async function constructDats(databases) {
 module.exports = { databases, retrieveList, retrieveMeta }
 
 if (require.main === module) {
-    Promise.resolve().then(() => constructDats(selectDatabases(databases, process.argv.slice(2)))).catch(e => {
+    Promise.resolve().then(() => {
+        const options = parseCli(databases, process.argv.slice(2))
+        refresh = options.refresh
+        return constructDats(options.databases)
+    }).catch(e => {
         console.error(e.message)
         process.exitCode = 1
     })
