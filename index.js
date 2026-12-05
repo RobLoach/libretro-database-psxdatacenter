@@ -2,6 +2,7 @@ const puppeteer = require('puppeteer')
 const fs = require('fs')
 const pkg = require('./package.json')
 const sortArray = require('sort-array')
+const overrides = require('./overrides')
 const { cleanTitle } = require('./lib/clean')
 const { header, datEntry } = require('./lib/dat')
 const { detailUrl, regionSuffix, applyMeta, parseDetailRows, parseListRows } = require('./lib/meta')
@@ -106,7 +107,7 @@ async function constructDats() {
 
                     finalList.push({
                         serial: ser,
-                        name: title,
+                        name: overrides.name(title),
                         description: entry.description,
                         releaseyear: entry.releaseyear,
                         releasemonth: entry.releasemonth,
