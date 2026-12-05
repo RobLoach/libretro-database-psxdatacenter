@@ -100,3 +100,13 @@ test('gameName adds the region, languages and disc', () => {
     assert.strictEqual(gameName({ name: 'Capcom Generations', languages: ['En', 'Fr'] }, plist, 3, 4), 'Capcom Generations - The First Generation (Europe) (Disc 3)')
     assert.strictEqual(gameName({ name: 'Dino Crisis' }, 'https://psxdatacenter.com/ulist.html', 2, 2), 'Resident Evil 3: Nemesis (USA) (Demo Disk)')
 })
+
+test('applyMeta flags rumble and analog support', () => {
+    const dualShock = applyMeta({}, { 'vibration function compatible': 'Yes', 'compatible controllers tested ( official gamepads only )': 'Standard Controller / Analog Controller ( Dual Shock Controller compatible )' })
+    assert.strictEqual(dualShock.rumble, 1)
+    assert.strictEqual(dualShock.analog, 1)
+    const digital = applyMeta({}, { 'vibration function compatible': 'No', 'compatible controllers tested ( official gamepads only )': 'Standard Controller ( Digital Controller compatible only )' })
+    assert.strictEqual(digital.rumble, undefined)
+    assert.strictEqual(digital.analog, undefined)
+    assert.strictEqual(applyMeta({}, { 'compatible controllers tested ( official gamepads only )': 'Standard Controller, DualShock Controller ( Analog Compatible )' }).analog, 1)
+})

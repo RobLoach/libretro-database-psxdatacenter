@@ -1,9 +1,10 @@
 const { chromium } = require('playwright')
 const fs = require('fs')
+const path = require('path')
 const pkg = require('./package.json')
 const sortArray = require('sort-array')
 const { cleanTitle } = require('./lib/clean')
-const { version, header, datEntry } = require('./lib/dat')
+const { version, header, datEntry, flagDat } = require('./lib/dat')
 const { gameRegion, gameName, detailUrl, applyMeta, parseDetailRows, parseListRows } = require('./lib/meta')
 const { parseCli } = require('./lib/cli')
 const { readCache, writeCache } = require('./lib/cache')
@@ -12,7 +13,12 @@ const { retry } = require('./lib/retry')
 /**
  * Where the DATs are written.
  */
-const outputDir = 'libretro-database/metadat/libretro-dats'
+const outputDir = 'libretro-database/metadat'
+
+/**
+ * Databases that also get metadat/analog and metadat/rumble DATs, as libretro-database only has those for the PlayStation.
+ */
+const flagDatabases = ['Sony - PlayStation']
 
 /**
  * Index of the databases and their URLs.
@@ -102,6 +108,14 @@ async function retrieveList(url, page) {
 }
 
 /**
+ * Write the given DAT into libretro-database's metadat folder.
+ */
+function writeDat(file, contents) {
+    fs.mkdirSync(path.dirname(`${outputDir}/${file}`), { recursive: true })
+    fs.writeFileSync(`${outputDir}/${file}`, contents)
+}
+
+/**
  * Scrap information and construct the DATs.
  */
 async function constructDats(databases) {
@@ -151,7 +165,9 @@ async function constructDats(databases) {
                         developer: entry.developer,
                         publisher: entry.publisher,
                         users: entry.users,
-                        genre: entry.genre
+                        genre: entry.genre,
+                        analog: entry.analog,
+                        rumble: entry.rumble
                     })
                 }
             }
@@ -169,8 +185,14 @@ async function constructDats(databases) {
             outputDat += datEntry(entry)
         }
 
-        fs.mkdirSync(outputDir, { recursive: true })
-        fs.writeFileSync(`${outputDir}/${databaseName}.dat`, outputDat)
+        writeDat(`libretro-dats/${databaseName}.dat`, outputDat)
+        if (flagDatabases.includes(databaseName)) {
+            for (let flag of ['analog', 'rumble']) {
+                const file = `${outputDir}/${flag}/${databaseName}.dat`
+                const existing = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : ''
+                writeDat(`${flag}/${databaseName}.dat`, flagDat(databaseName, finalList, flag, existing))
+            }
+        }
     }
 
     await browser.close()

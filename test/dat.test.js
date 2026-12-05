@@ -1,6 +1,6 @@
 const test = require('node:test')
 const assert = require('node:assert')
-const { version, header, datEntry } = require('../lib/dat')
+const { version, header, datEntry, flagDat } = require('../lib/dat')
 
 test('version', () => {
     assert.strictEqual(version(new Date(2026, 11, 5)), '2026.12.5')
@@ -32,4 +32,21 @@ test('datEntry cleans the serial and does not leak globals', () => {
     const out = datEntry({ name: 'A', serial: ' SLUS-00001 ' })
     assert.match(out, /\n\tserial "SLUS-00001"\n/)
     assert.strictEqual(globalThis.gameEntries, undefined)
+})
+
+test('flagDat lists only the flagged games', () => {
+    const games = [
+        { name: 'Ape Escape (France)', serial: 'SCES-02028', analog: 1, rumble: 1 },
+        { name: 'Tomb Raider (USA)', serial: 'SLUS-00152' },
+    ]
+    assert.strictEqual(flagDat('Sony - PlayStation', games, 'analog'), 'clrmamepro (\n\tname "Sony - PlayStation"\n\tdescription "Sony - PlayStation"\n)\n\ngame (\n\tcomment "Ape Escape (France)"\n\tanalog 1\n\trom ( serial "SCES-02028" )\n)\n')
+})
+
+test('flagDat keeps existing entries and appends new serials', () => {
+    const existing = 'clrmamepro (\n\tname "Sony - PlayStation"\n\tdescription "Sony - PlayStation"\n)\n\ngame (\n\tcomment "Ape Escape (France) (Curated)"\n\trumble 1\n\trom ( serial "SCES-02028" )\n)\n'
+    const games = [
+        { name: 'Ape Escape (France)', serial: 'SCES-02028', rumble: 1 },
+        { name: 'Ape Escape (Germany)', serial: 'SCES-02029', rumble: 1 },
+    ]
+    assert.strictEqual(flagDat('Sony - PlayStation', games, 'rumble', existing), existing + '\ngame (\n\tcomment "Ape Escape (Germany)"\n\trumble 1\n\trom ( serial "SCES-02029" )\n)\n')
 })
