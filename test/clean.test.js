@@ -17,8 +17,13 @@ test('cleanValue', () => {
     assert.strictEqual(cleanValue(' The "Best" Game '), "The 'Best' Game")
     assert.strictEqual(cleanValue('Fifa 99'), 'FIFA 99')
     assert.strictEqual(cleanValue(3), 3)
+    assert.strictEqual(cleanValue(undefined), undefined)
+    assert.strictEqual(cleanValue('A  "B"\t\t"C"   D'), "A 'B' 'C' D")
 })
 
 test('cleanFilename', () => {
     assert.strictEqual(cleanFilename('What?'), 'What')
+    assert.strictEqual(cleanFilename('Who? What? Where?'), 'Who What Where')
+    assert.strictEqual(cleanFilename('007: The World is Not Enough (USA)'), '007 - The World is Not Enough (USA)')
+    assert.strictEqual(cleanFilename('A: B: C* D/E'), 'A - B - C DE')
 })

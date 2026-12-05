@@ -14,3 +14,9 @@ test('datEntry', () => {
     assert.match(out, /name "Dino Crisis \(USA\)\.cue"/)
     assert.doesNotMatch(out, /publisher/)
 })
+
+test('datEntry cleans the serial and does not leak globals', () => {
+    const out = datEntry({ name: 'A', serial: ' SLUS-00001 ' })
+    assert.match(out, /\n\s+serial "SLUS-00001"\n/)
+    assert.strictEqual(globalThis.gameEntries, undefined)
+})
