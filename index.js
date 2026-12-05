@@ -4,8 +4,13 @@ const pkg = require('./package.json')
 const sortArray = require('sort-array')
 const overrides = require('./overrides')
 const { cleanTitle } = require('./lib/clean')
-const { header, datEntry } = require('./lib/dat')
+const { version, header, datEntry } = require('./lib/dat')
 const { detailUrl, regionSuffix, applyMeta, parseDetailRows, parseListRows } = require('./lib/meta')
+
+/**
+ * Where the DATs are written.
+ */
+const outputDir = 'libretro-database/metadat/libretro-dats'
 
 /**
  * Index of the databases and their URLs.
@@ -121,13 +126,14 @@ async function constructDats() {
             }
         }
 
-        let outputDat = header(databaseName, pkg.version, pkg.homepage)
+        let outputDat = header(databaseName, version(), pkg.homepage)
         finalList = sortArray(finalList, ['name', 'serial'])
         for (let entry of finalList) {
             outputDat += datEntry(entry)
         }
 
-        fs.writeFileSync('libretro-database/metadat/developer/' + databaseName + '.dat', outputDat)
+        fs.mkdirSync(outputDir, { recursive: true })
+        fs.writeFileSync(`${outputDir}/${databaseName}.dat`, outputDat)
     }
 
     await browser.close()
