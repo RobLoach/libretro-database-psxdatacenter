@@ -90,7 +90,8 @@ async function retrieveList(url, page) {
  */
 async function constructDats(databases) {
     let failures = []
-    const browser = await chromium.launch({ headless: true })
+    // Let Ctrl+C and kill end the process; Playwright still closes the browser on exit.
+    const browser = await chromium.launch({ headless: true, handleSIGINT: false, handleSIGTERM: false })
     const page = await browser.newPage()
 
     // Only load the HTML documents; skip images, styles and scripts.
