@@ -2,11 +2,46 @@
 
 [PlayStation Datacenter](https://psxdatacenter.com/) scraper for [libretro-database](https://github.com/libretro/libretro-database).
 
-## Usage
+It builds metadata DATs for Sony - PlayStation, PlayStation 2 and PlayStation Portable, written to `libretro-database/metadat/libretro-dats`.
 
-Install [Node.js >=9](https://nodejs.org/en/), and run...
+## Install
+
+Requires [Node.js](https://nodejs.org/) 20.4 or later.
+
 ```
 git submodule update --init
-npm i
+npm install
+npx playwright install chromium
+```
+
+## Usage
+
+Scrape everything (this loads thousands of pages and takes hours):
+
+```
+npm run scrape
+```
+
+Or scrape some databases or regions (`usa`, `japan`, `europe`). Note that a region filter writes a DAT with only those regions:
+
+```
+npm run scrape -- "Sony - PlayStation"
+npm run scrape -- "Sony - PlayStation 2" --region japan
+```
+
+Pages that fail to load are retried, then listed at the end and the command exits non-zero. A database whose list page fails is not written.
+
+Title fixes live in `overrides.js`.
+
+## Updating libretro-database
+
+1. Update the submodule: `git submodule update --remote libretro-database`
+2. Run the scrape
+3. Review the changes with `git -C libretro-database diff`. The DATs upstream are also edited by hand, so keep those fixes rather than overwriting them.
+4. Open a pull request to [libretro-database](https://github.com/libretro/libretro-database)
+
+## Tests
+
+```
 npm test
 ```
