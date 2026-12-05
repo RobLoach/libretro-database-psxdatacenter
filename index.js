@@ -6,6 +6,8 @@ const overrides = require('./overrides')
 const { cleanTitle } = require('./lib/clean')
 const { version, header, datEntry } = require('./lib/dat')
 const { detailUrl, regionSuffix, applyMeta, parseDetailRows, parseListRows } = require('./lib/meta')
+const { selectDatabases } = require('./lib/cli')
+const { retry } = require('./lib/retry')
 
 /**
  * Where the DATs are written.
@@ -34,16 +36,32 @@ let databases = {
 }
 
 /**
- * Retrieve meta data about the given game.
+ * Load the given URL, retrying on timeouts and network errors.
  */
-async function retrieveMeta(entry, url, page) {
+function goto(page, url) {
+    return retry(() => page.goto(url, { timeout: 30000 }), {
+        onRetry: (e, attempt) => console.log(`  Retry ${attempt}: ${e.message.split('\n')[0]}`)
+    })
+}
+
+/**
+ * Retrieve meta data about the given game. Failed URLs are added to failures.
+ */
+async function retrieveMeta(entry, url, page, failures = []) {
     if (!entry.info) {
         return entry
     }
     let gameUrl = detailUrl(url, entry.info)
     console.log(entry.name)
     console.log('  ' + gameUrl)
-    await page.goto(gameUrl)
+    try {
+        await goto(page, gameUrl)
+    }
+    catch (e) {
+        console.log('  Failed: ' + e.message.split('\n')[0])
+        failures.push(gameUrl)
+        return entry
+    }
     const rows = await page.$$eval('#table19 tr, #table4 tr', rows => rows.map(row => row.innerText.split('\t')))
 
     let description = ''
@@ -60,7 +78,7 @@ async function retrieveMeta(entry, url, page) {
  * Scrape the game entries from the given list page.
  */
 async function retrieveList(url, page) {
-    await page.goto(url)
+    await goto(page, url)
     const rows = await page.$$eval('tr', rows => rows.map(row => Array.from(row.childNodes)
         .filter(child => child.nodeName == 'TD')
         .map(td => ({ html: td.outerHTML, text: td.innerText }))))
@@ -70,7 +88,8 @@ async function retrieveList(url, page) {
 /**
  * Scrap information and construct the DATs.
  */
-async function constructDats() {
+async function constructDats(databases) {
+    let failures = []
     const browser = await chromium.launch({ headless: true })
     const page = await browser.newPage()
 
@@ -82,7 +101,15 @@ async function constructDats() {
         let finalList = []
         for (let url of databases[databaseName]) {
             console.log(url)
-            const entries = await retrieveList(url, page)
+            let entries
+            try {
+                entries = await retrieveList(url, page)
+            }
+            catch (e) {
+                console.log('Failed: ' + e.message.split('\n')[0])
+                failures.push(url)
+                break
+            }
 
             for (let entry of entries) {
                 entry.name = cleanTitle(entry.name)
@@ -94,7 +121,7 @@ async function constructDats() {
                 let discNum = 0
                 for (let ser of serials) {
                     if (discNum == 0) {
-                        entry = await retrieveMeta(entry, url, page)
+                        entry = await retrieveMeta(entry, url, page, failures)
                         // The detail page's title replaces the list's, so clean it again.
                         entry.name = cleanTitle(entry.name)
                     }
@@ -120,6 +147,12 @@ async function constructDats() {
             }
         }
 
+        // Skip the DAT rather than write one that's missing a whole region.
+        if (failures.some(failure => databases[databaseName].includes(failure))) {
+            console.log(`Skipping ${databaseName}: a list page failed to load.`)
+            continue
+        }
+
         let outputDat = header(databaseName, version(), pkg.homepage)
         finalList = sortArray(finalList, ['name', 'serial'])
         for (let entry of finalList) {
@@ -131,10 +164,19 @@ async function constructDats() {
     }
 
     await browser.close()
+
+    if (failures.length) {
+        console.log(`\n${failures.length} URL(s) failed:`)
+        failures.forEach(failure => console.log('  ' + failure))
+        process.exitCode = 1
+    }
 }
 
 module.exports = { databases, retrieveList, retrieveMeta }
 
 if (require.main === module) {
-    constructDats()
+    Promise.resolve().then(() => constructDats(selectDatabases(databases, process.argv.slice(2)))).catch(e => {
+        console.error(e.message)
+        process.exitCode = 1
+    })
 }
