@@ -1,6 +1,6 @@
 const test = require('node:test')
 const assert = require('node:assert')
-const { cleanGenre, languageCodes, gameRegion, gameName, detailUrl, regionSuffix, applyMeta, parseDetailRows, parseListRows } = require('../lib/meta')
+const { cleanGenre, languageCodes, parseBarcodes, parsePerspective, gameRegion, gameName, detailUrl, regionSuffix, applyMeta, parseDetailRows, parseListRows } = require('../lib/meta')
 
 test('detailUrl', () => {
     assert.strictEqual(detailUrl('https://psxdatacenter.com/ulist.html', 'games/U/A/SLUS-00001.html'), 'https://psxdatacenter.com/games/U/A/SLUS-00001.html')
@@ -73,6 +73,8 @@ test('cleanGenre keeps every genre in libretro-database terms', () => {
 
 test('applyMeta sets the languages', () => {
     assert.deepStrictEqual(applyMeta({}, {}, '', ['English', 'German', 'France', 'Danks']).languages, ['En', 'Fr', 'De', 'Da'])
+    assert.strictEqual(applyMeta({}, {}, '', ['English', 'German', 'France', 'Danks']).language, 'English / French / German / Danish')
+    assert.strictEqual(applyMeta({}, {}, '', ['Japanese']).language, 'Japanese')
     assert.strictEqual(applyMeta({}, {}, '', ['Klingon']).languages, undefined)
 })
 
@@ -111,4 +113,27 @@ test('applyMeta flags rumble and analog support', () => {
     assert.strictEqual(digital.rumble, undefined)
     assert.strictEqual(digital.analog, undefined)
     assert.strictEqual(applyMeta({}, { 'compatible controllers tested ( official gamepads only )': 'Standard Controller, DualShock Controller ( Analog Compatible )' }).analog, 1)
+})
+
+test('parseBarcodes', () => {
+    assert.strictEqual(parseBarcodes('From the back cover.\n 013388210541  - '), '013388210541')
+    assert.strictEqual(parseBarcodes('From the back cover.\n 5028587080127 - \n 5028587080127 - \n 711719802820 -'), '5028587080127 / 711719802820')
+    assert.strictEqual(parseBarcodes("Since we don't have the back cover this information could be wrong please contribute. 4988601006118"), undefined)
+    assert.strictEqual(parseBarcodes('From the back cover.'), undefined)
+    assert.strictEqual(parseBarcodes(''), undefined)
+})
+
+test('parsePerspective', () => {
+    assert.strictEqual(parsePerspective(['Third person perspective.', '3D graphics']), 'Third person')
+    assert.strictEqual(parsePerspective(['First person perspective 2D graphics']), 'First person')
+    assert.strictEqual(parsePerspective(['Third or First person perspectives.']), 'First person / Third person')
+    assert.strictEqual(parsePerspective(['Thrid & First person perspectives.']), 'First person / Third person')
+    assert.strictEqual(parsePerspective(['Play alone or in first place! Features: Third person perspective']), 'Third person')
+    assert.strictEqual(parsePerspective(['3D graphics']), undefined)
+})
+
+test('applyMeta sets the barcode and perspective', () => {
+    const entry = applyMeta({}, {}, '', [], { barcode: 'From the back cover. 013388210541 -', features: ['Third person perspective.', 'Cartoon graphics'] })
+    assert.strictEqual(entry.barcode, '013388210541')
+    assert.strictEqual(entry.perspective, 'Third person')
 })

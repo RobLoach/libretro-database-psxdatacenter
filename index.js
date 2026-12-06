@@ -93,7 +93,12 @@ async function retrieveMeta(entry, url, page, failures = []) {
         console.log('  Description not found.')
     }
     const languageNames = await page.$$eval('#table13 td', tds => tds.map(td => td.innerText.trim()).filter(Boolean))
-    return applyMeta(entry, parseDetailRows(rows), description, languageNames)
+    const barcode = await page.$$eval('td', tds => {
+        const label = tds.find(td => /^\s*Barcode Number/i.test(td.innerText))
+        return label && label.nextElementSibling ? label.nextElementSibling.innerText : ''
+    })
+    const features = await page.$$eval('#table16 li', items => items.map(item => item.innerText.trim()))
+    return applyMeta(entry, parseDetailRows(rows), description, languageNames, { barcode, features })
 }
 
 /**
@@ -174,7 +179,10 @@ async function constructDats(databases) {
                         users: entry.users,
                         genre: entry.genre,
                         analog: entry.analog,
-                        rumble: entry.rumble
+                        rumble: entry.rumble,
+                        language: entry.language,
+                        perspective: entry.perspective,
+                        barcode: entry.barcode
                     })
                 }
             }
