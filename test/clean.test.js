@@ -5,6 +5,8 @@ const { cleanValue, cleanFilename, cleanTitle } = require('../lib/clean')
 test('cleanTitle strips disc counts', () => {
     assert.strictEqual(cleanTitle('Final Fantasy VII -  [ 3 DISCS ]'), 'Final Fantasy VII')
     assert.strictEqual(cleanTitle('Metal Gear Solid [ 2 Discs ]'), 'Metal Gear Solid')
+    assert.strictEqual(cleanTitle('Giren no Yabou (Gundam The Best)\u00a0 -\u00a0 [2 DISCS]'), 'Giren no Yabou (Gundam The Best)')
+    assert.strictEqual(cleanTitle('Riven 4 DISCS'), 'Riven')
     assert.strictEqual(cleanTitle(''), null)
 })
 
