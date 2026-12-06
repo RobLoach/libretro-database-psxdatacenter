@@ -1,6 +1,6 @@
 const test = require('node:test')
 const assert = require('node:assert')
-const { cleanGenre, languageCodes, parseBarcodes, parsePerspective, gameRegion, gameName, detailUrl, regionSuffix, applyMeta, parseDetailRows, parseListRows } = require('../lib/meta')
+const { cleanGenre, languageCodes, parseBarcodes, parsePerspective, parseDate, gameRegion, gameName, detailUrl, regionSuffix, applyMeta, parseDetailRows, parseListRows } = require('../lib/meta')
 
 test('detailUrl', () => {
     assert.strictEqual(detailUrl('https://psxdatacenter.com/ulist.html', 'games/U/A/SLUS-00001.html'), 'https://psxdatacenter.com/games/U/A/SLUS-00001.html')
@@ -136,4 +136,13 @@ test('applyMeta sets the barcode and perspective', () => {
     const entry = applyMeta({}, {}, '', [], { barcode: 'From the back cover. 013388210541 -', features: ['Third person perspective.', 'Cartoon graphics'] })
     assert.strictEqual(entry.barcode, '013388210541')
     assert.strictEqual(entry.perspective, 'Third person')
+})
+
+test('parseDate', () => {
+    assert.deepStrictEqual(parseDate('1 September 1999'), { releaseyear: '1999', releasemonth: '9', releaseday: '1' })
+    assert.deepStrictEqual(parseDate('30 Sep 1999'), { releaseyear: '1999', releasemonth: '9', releaseday: '30' })
+    assert.deepStrictEqual(parseDate('7-April-1997'), { releaseyear: '1997', releasemonth: '4', releaseday: '7' })
+    assert.deepStrictEqual(parseDate('2010'), { releaseyear: '2010' })
+    assert.deepStrictEqual(parseDate('31 February 2001'), {})
+    assert.deepStrictEqual(parseDate('Unknown'), {})
 })
