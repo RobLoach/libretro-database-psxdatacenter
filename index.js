@@ -1,10 +1,9 @@
 const { chromium } = require('playwright')
 const fs = require('fs')
 const path = require('path')
-const pkg = require('./package.json')
 const sortArray = require('sort-array')
 const { cleanTitle } = require('./lib/clean')
-const { version, header, mergeDat } = require('./lib/dat')
+const { version, mergeDat } = require('./lib/dat')
 const { gameRegion, gameName, detailUrl, applyMeta, parseDetailRows, parseListRows } = require('./lib/meta')
 const { parseCli } = require('./lib/cli')
 const { readCache, writeCache } = require('./lib/cache')
@@ -113,10 +112,10 @@ async function retrieveList(url, page) {
 }
 
 /**
- * Read the given DAT from libretro-database's metadat folder, or an empty string if it doesn't exist.
+ * Read the given DAT from libretro-database's metadat folder.
  */
 function readDat(file) {
-    return fs.existsSync(`${outputDir}/${file}`) ? fs.readFileSync(`${outputDir}/${file}`, 'utf8') : ''
+    return fs.readFileSync(`${outputDir}/${file}`, 'utf8')
 }
 
 /**
@@ -131,6 +130,13 @@ function writeDat(file, contents) {
  * Scrap information and construct the DATs.
  */
 async function constructDats(databases) {
+    // The games are merged into libretro-database's curated DATs, so they must be there before scraping.
+    for (let databaseName in databases) {
+        if (!fs.existsSync(`${outputDir}/${databaseName}.dat`)) {
+            throw new Error(`Missing ${outputDir}/${databaseName}.dat. Update the submodule: git submodule update --init --remote libretro-database`)
+        }
+    }
+
     let failures = []
     // Let Ctrl+C and kill end the process; Playwright still closes the browser on exit.
     const browser = await chromium.launch({ headless: true, handleSIGINT: false, handleSIGTERM: false })
@@ -196,7 +202,7 @@ async function constructDats(databases) {
 
         // Merge the games into libretro-database's DAT, keeping its curated values, and bump its version if anything changed.
         finalList = sortArray(finalList, ['name', 'serial'])
-        const existing = readDat(`${databaseName}.dat`) || header(databaseName, version(), pkg.homepage)
+        const existing = readDat(`${databaseName}.dat`)
         const games = finalList.filter(game => game.developer || !requireDeveloper.includes(databaseName))
         let outputDat = mergeDat(existing, games)
         if (outputDat !== existing) {

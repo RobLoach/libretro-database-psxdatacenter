@@ -1,13 +1,9 @@
 const test = require('node:test')
 const assert = require('node:assert')
-const { version, header, datEntry, mergeDat } = require('../lib/dat')
+const { version, datEntry, mergeDat } = require('../lib/dat')
 
 test('version', () => {
     assert.strictEqual(version(new Date(2026, 11, 5)), '2026.12.5')
-})
-
-test('header', () => {
-    assert.strictEqual(header('Sony - PlayStation', '2026.12.5', 'https://example.com'), 'clrmamepro (\n\tname "Sony - PlayStation"\n\tdescription "Sony - PlayStation"\n\tversion "2026.12.5"\n\thomepage "https://example.com"\n)\n')
 })
 
 test('datEntry', () => {
@@ -40,7 +36,7 @@ test('datEntry writes analog and rumble as numbers', () => {
 })
 
 test('mergeDat keeps curated values, fills missing fields and appends new serials', () => {
-    const top = header('Sony - PlayStation', '2020.3.19', 'https://example.com')
+    const top = 'clrmamepro (\n\tname "Sony - PlayStation"\n\tversion "2020.3.19"\n)\n'
     const curated = '\ngame (\n\tname "Ape Escape (USA)"\n\tserial "SCUS-94423"\n\tdeveloper "Curated"\n\trom (\n\t\tserial "SCUS-94423"\n\t)\n)\n'
     const bare = '\ngame (\n\tserial "SLPM-86532"\n\trom (\n\t\tserial "SLPM-86532"\n\t)\n)\n'
     const full = '\ngame (\n\tserial "SLPM-86532"\n\tdeveloper "Success"\n\trom (\n\t\tserial "SLPM-86532"\n\t)\n)\n'
