@@ -166,9 +166,9 @@ async function constructDats(databases) {
             }
 
             for (let entry of entries) {
+                // Skip rows that aren't games, like ones without a title or serial.
                 entry.name = cleanTitle(entry.name)
-                if (entry.name === null) {
-                    // TODO: Figure out what to do with defunked requests?
+                if (entry.name === null || !entry.serial) {
                     continue
                 }
                 let serials = entry.serial.split('\n')

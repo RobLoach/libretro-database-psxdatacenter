@@ -1,6 +1,5 @@
 {
   "name": "libretro-database-psxdatacenter",
-  "version": "2020.3.19",
   "description": "libretro-database-psxdatacenter",
   "private": true,
   "main": "index.js",
