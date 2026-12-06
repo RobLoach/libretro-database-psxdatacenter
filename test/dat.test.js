@@ -1,6 +1,6 @@
 const test = require('node:test')
 const assert = require('node:assert')
-const { version, header, datEntry, flagDat } = require('../lib/dat')
+const { version, header, datEntry, mergeDat, flagDat } = require('../lib/dat')
 
 test('version', () => {
     assert.strictEqual(version(new Date(2026, 11, 5)), '2026.12.5')
@@ -50,4 +50,15 @@ test('flagDat keeps existing entries and appends new serials', () => {
         { name: 'Ape Escape (Germany) (Listed Twice)', serial: 'SCES-02029', rumble: 1 },
     ]
     assert.strictEqual(flagDat('Sony - PlayStation', games, 'rumble', existing), existing + '\ngame (\n\tcomment "Ape Escape (Germany)"\n\trumble 1\n\trom ( serial "SCES-02029" )\n)\n')
+})
+
+test('mergeDat keeps curated entries and appends new serials', () => {
+    const existing = header('Sony - PlayStation', '2020.3.19', 'https://example.com') + '\ngame (\n\tname "Ape Escape (USA)"\n\tserial "SCUS-94423"\n\tdeveloper "Curated"\n\trom (\n\t\tserial "SCUS-94423"\n\t)\n)\n'
+    const games = [
+        { name: 'Ape Escape (USA)', serial: 'SCUS-94423', developer: 'Scraped' },
+        { name: 'Ape Escape (France)', serial: 'SCES-02028', developer: 'Sony' },
+        { name: 'Ape Escape (France) (Listed Twice)', serial: 'SCES-02028' },
+    ]
+    assert.strictEqual(mergeDat(existing, games, datEntry), existing + datEntry(games[1]))
+    assert.strictEqual(mergeDat(existing, games.slice(0, 1), datEntry), existing)
 })

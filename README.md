@@ -2,7 +2,9 @@
 
 [PlayStation Datacenter](https://psxdatacenter.com/) scraper for [libretro-database](https://github.com/libretro/libretro-database).
 
-It builds metadata DATs for Sony - PlayStation, PlayStation 2 and PlayStation Portable, written to `libretro-database/metadat/libretro-dats`. For the PlayStation, it also adds the games with analog and vibration support to `metadat/analog` and `metadat/rumble`, keeping their existing entries.
+It adds games to libretro-database's Sony - PlayStation, PlayStation 2 and PlayStation Portable DATs in `libretro-database/metadat`. For the PlayStation, it also adds the games with analog and vibration support to `metadat/analog` and `metadat/rumble`.
+
+libretro-database curates these DATs by hand, so their existing entries are kept as they are, and only games with new serials are added. PlayStation 2 games are only added when they have a developer.
 
 ## Install
 
@@ -41,9 +43,9 @@ Title fixes live in `overrides.js`.
 
 ## Updating libretro-database
 
-1. Update the submodule: `git submodule update --remote libretro-database`
+1. Update the submodule, so new games are added to the latest DATs: `git submodule update --remote libretro-database`
 2. Run the scrape
-3. Review the changes with `git -C libretro-database diff`. The DATs upstream are also edited by hand, so keep those fixes rather than overwriting them.
+3. Review the added games with `git -C libretro-database diff`
 4. Open a pull request to [libretro-database](https://github.com/libretro/libretro-database)
 
 ## Tests

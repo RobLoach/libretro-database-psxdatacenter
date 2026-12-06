@@ -4,7 +4,7 @@ const path = require('path')
 const pkg = require('./package.json')
 const sortArray = require('sort-array')
 const { cleanTitle } = require('./lib/clean')
-const { version, header, datEntry, flagDat } = require('./lib/dat')
+const { version, header, datEntry, mergeDat, flagDat } = require('./lib/dat')
 const { gameRegion, gameName, detailUrl, applyMeta, parseDetailRows, parseListRows } = require('./lib/meta')
 const { parseCli } = require('./lib/cli')
 const { readCache, writeCache } = require('./lib/cache')
@@ -19,6 +19,11 @@ const outputDir = 'libretro-database/metadat'
  * Databases that also get metadat/analog and metadat/rumble DATs, as libretro-database only has those for the PlayStation.
  */
 const flagDatabases = ['Sony - PlayStation']
+
+/**
+ * Databases whose games are only added when they have a developer, as libretro-database removed the PlayStation 2 games without one.
+ */
+const requireDeveloper = ['Sony - PlayStation 2']
 
 /**
  * Index of the databases and their URLs.
@@ -108,6 +113,13 @@ async function retrieveList(url, page) {
 }
 
 /**
+ * Read the given DAT from libretro-database's metadat folder, or an empty string if it doesn't exist.
+ */
+function readDat(file) {
+    return fs.existsSync(`${outputDir}/${file}`) ? fs.readFileSync(`${outputDir}/${file}`, 'utf8') : ''
+}
+
+/**
  * Write the given DAT into libretro-database's metadat folder.
  */
 function writeDat(file, contents) {
@@ -179,18 +191,19 @@ async function constructDats(databases) {
             continue
         }
 
-        let outputDat = header(databaseName, version(), pkg.homepage)
+        // Add the new games to libretro-database's DAT, keeping its curated entries, and bump its version if any were added.
         finalList = sortArray(finalList, ['name', 'serial'])
-        for (let entry of finalList) {
-            outputDat += datEntry(entry)
+        const existing = readDat(`${databaseName}.dat`) || header(databaseName, version(), pkg.homepage)
+        const games = finalList.filter(game => game.developer || !requireDeveloper.includes(databaseName))
+        let outputDat = mergeDat(existing, games, datEntry)
+        if (outputDat !== existing) {
+            outputDat = outputDat.replace(/^\tversion "[^"]*"/m, `\tversion "${version()}"`)
         }
+        writeDat(`${databaseName}.dat`, outputDat)
 
-        writeDat(`libretro-dats/${databaseName}.dat`, outputDat)
         if (flagDatabases.includes(databaseName)) {
             for (let flag of ['analog', 'rumble']) {
-                const file = `${outputDir}/${flag}/${databaseName}.dat`
-                const existing = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : ''
-                writeDat(`${flag}/${databaseName}.dat`, flagDat(databaseName, finalList, flag, existing))
+                writeDat(`${flag}/${databaseName}.dat`, flagDat(databaseName, finalList, flag, readDat(`${flag}/${databaseName}.dat`)))
             }
         }
     }
