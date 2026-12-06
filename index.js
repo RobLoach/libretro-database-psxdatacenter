@@ -20,6 +20,11 @@ const outputDir = 'libretro-database/metadat'
 const requireDeveloper = ['Sony - PlayStation 2']
 
 /**
+ * Databases without analog flags, as every PlayStation 2 game supports the DualShock 2.
+ */
+const noAnalog = ['Sony - PlayStation 2']
+
+/**
  * Index of the databases and their URLs.
  */
 let databases = {
@@ -184,7 +189,7 @@ async function constructDats(databases) {
                         publisher: entry.publisher,
                         users: entry.users,
                         genre: entry.genre,
-                        analog: entry.analog,
+                        analog: noAnalog.includes(databaseName) ? undefined : entry.analog,
                         rumble: entry.rumble,
                         language: entry.language,
                         perspective: entry.perspective,
