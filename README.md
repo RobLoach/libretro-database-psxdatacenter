@@ -2,9 +2,9 @@
 
 [PlayStation Datacenter](https://psxdatacenter.com/) scraper for [libretro-database](https://github.com/libretro/libretro-database).
 
-It adds games to libretro-database's Sony - PlayStation, PlayStation 2 and PlayStation Portable DATs in `libretro-database/metadat`. For the PlayStation, it also adds the games with analog and vibration support to `metadat/analog` and `metadat/rumble`.
+It writes its data, including analog and vibration support, to libretro-database's Sony - PlayStation, PlayStation 2 and PlayStation Portable DATs in `libretro-database/metadat`.
 
-libretro-database curates these DATs by hand, so their existing entries are kept as they are, and only games with new serials are added. PlayStation 2 games are only added when they have a developer.
+libretro-database curates these DATs by hand, so the values already in them are kept, and only the fields their games are missing are added. Games with new serials are appended. PlayStation 2 games are only added when they have a developer.
 
 ## Install
 

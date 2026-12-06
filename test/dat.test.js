@@ -1,6 +1,6 @@
 const test = require('node:test')
 const assert = require('node:assert')
-const { version, header, datEntry, mergeDat, flagDat } = require('../lib/dat')
+const { version, header, datEntry, mergeDat } = require('../lib/dat')
 
 test('version', () => {
     assert.strictEqual(version(new Date(2026, 11, 5)), '2026.12.5')
@@ -34,31 +34,25 @@ test('datEntry cleans the serial and does not leak globals', () => {
     assert.strictEqual(globalThis.gameEntries, undefined)
 })
 
-test('flagDat lists only the flagged games', () => {
-    const games = [
-        { name: 'Ape Escape (France)', serial: 'SCES-02028', analog: 1, rumble: 1 },
-        { name: 'Tomb Raider (USA)', serial: 'SLUS-00152' },
-    ]
-    assert.strictEqual(flagDat('Sony - PlayStation', games, 'analog'), 'clrmamepro (\n\tname "Sony - PlayStation"\n\tdescription "Sony - PlayStation"\n)\n\ngame (\n\tcomment "Ape Escape (France)"\n\tanalog 1\n\trom ( serial "SCES-02028" )\n)\n')
+test('datEntry writes analog and rumble as numbers', () => {
+    const out = datEntry({ name: 'Ape Escape (USA)', serial: 'SCUS-94423', analog: 1, rumble: 1 })
+    assert.match(out, /\n\tanalog 1\n\trumble 1\n\trom \(/)
 })
 
-test('flagDat keeps existing entries and appends new serials', () => {
-    const existing = 'clrmamepro (\n\tname "Sony - PlayStation"\n\tdescription "Sony - PlayStation"\n)\n\ngame (\n\tcomment "Ape Escape (France) (Curated)"\n\trumble 1\n\trom ( serial "SCES-02028" )\n)\n'
+test('mergeDat keeps curated values, fills missing fields and appends new serials', () => {
+    const top = header('Sony - PlayStation', '2020.3.19', 'https://example.com')
+    const curated = '\ngame (\n\tname "Ape Escape (USA)"\n\tserial "SCUS-94423"\n\tdeveloper "Curated"\n\trom (\n\t\tserial "SCUS-94423"\n\t)\n)\n'
+    const bare = '\ngame (\n\tserial "SLPM-86532"\n\trom (\n\t\tserial "SLPM-86532"\n\t)\n)\n'
+    const full = '\ngame (\n\tserial "SLPM-86532"\n\tdeveloper "Success"\n\trom (\n\t\tserial "SLPM-86532"\n\t)\n)\n'
     const games = [
-        { name: 'Ape Escape (France)', serial: 'SCES-02028', rumble: 1 },
-        { name: 'Ape Escape (Germany)', serial: 'SCES-02029', rumble: 1 },
-        { name: 'Ape Escape (Germany) (Listed Twice)', serial: 'SCES-02029', rumble: 1 },
-    ]
-    assert.strictEqual(flagDat('Sony - PlayStation', games, 'rumble', existing), existing + '\ngame (\n\tcomment "Ape Escape (Germany)"\n\trumble 1\n\trom ( serial "SCES-02029" )\n)\n')
-})
-
-test('mergeDat keeps curated entries and appends new serials', () => {
-    const existing = header('Sony - PlayStation', '2020.3.19', 'https://example.com') + '\ngame (\n\tname "Ape Escape (USA)"\n\tserial "SCUS-94423"\n\tdeveloper "Curated"\n\trom (\n\t\tserial "SCUS-94423"\n\t)\n)\n'
-    const games = [
-        { name: 'Ape Escape (USA)', serial: 'SCUS-94423', developer: 'Scraped' },
+        { name: 'Ape Escape (USA)', serial: 'SCUS-94423', developer: 'Scraped', region: 'USA', analog: 1, rumble: 1 },
+        { name: 'Katachi (Japan)', serial: 'SLPM-86532', developer: 'Success', users: 1 },
         { name: 'Ape Escape (France)', serial: 'SCES-02028', developer: 'Sony' },
         { name: 'Ape Escape (France) (Listed Twice)', serial: 'SCES-02028' },
     ]
-    assert.strictEqual(mergeDat(existing, games, datEntry), existing + datEntry(games[1]))
-    assert.strictEqual(mergeDat(existing, games.slice(0, 1), datEntry), existing)
+    assert.strictEqual(mergeDat(top + curated + bare + full, games), top
+        + '\ngame (\n\tname "Ape Escape (USA)"\n\tserial "SCUS-94423"\n\tdeveloper "Curated"\n\tregion "USA"\n\tanalog 1\n\trumble 1\n\trom (\n\t\tserial "SCUS-94423"\n\t)\n)\n'
+        + '\ngame (\n\tserial "SLPM-86532"\n\tusers "1"\n\trom (\n\t\tserial "SLPM-86532"\n\t)\n)\n'
+        + full + datEntry(games[2]))
+    assert.strictEqual(mergeDat(top + curated, [{ name: 'Ape Escape (USA)', serial: 'SCUS-94423', developer: 'Scraped' }]), top + curated)
 })

@@ -4,7 +4,7 @@ const path = require('path')
 const pkg = require('./package.json')
 const sortArray = require('sort-array')
 const { cleanTitle } = require('./lib/clean')
-const { version, header, datEntry, mergeDat, flagDat } = require('./lib/dat')
+const { version, header, mergeDat } = require('./lib/dat')
 const { gameRegion, gameName, detailUrl, applyMeta, parseDetailRows, parseListRows } = require('./lib/meta')
 const { parseCli } = require('./lib/cli')
 const { readCache, writeCache } = require('./lib/cache')
@@ -14,11 +14,6 @@ const { retry } = require('./lib/retry')
  * Where the DATs are written.
  */
 const outputDir = 'libretro-database/metadat'
-
-/**
- * Databases that also get metadat/analog and metadat/rumble DATs, as libretro-database only has those for the PlayStation.
- */
-const flagDatabases = ['Sony - PlayStation']
 
 /**
  * Databases whose games are only added when they have a developer, as libretro-database removed the PlayStation 2 games without one.
@@ -191,21 +186,15 @@ async function constructDats(databases) {
             continue
         }
 
-        // Add the new games to libretro-database's DAT, keeping its curated entries, and bump its version if any were added.
+        // Merge the games into libretro-database's DAT, keeping its curated values, and bump its version if anything changed.
         finalList = sortArray(finalList, ['name', 'serial'])
         const existing = readDat(`${databaseName}.dat`) || header(databaseName, version(), pkg.homepage)
         const games = finalList.filter(game => game.developer || !requireDeveloper.includes(databaseName))
-        let outputDat = mergeDat(existing, games, datEntry)
+        let outputDat = mergeDat(existing, games)
         if (outputDat !== existing) {
             outputDat = outputDat.replace(/^\tversion "[^"]*"/m, `\tversion "${version()}"`)
         }
         writeDat(`${databaseName}.dat`, outputDat)
-
-        if (flagDatabases.includes(databaseName)) {
-            for (let flag of ['analog', 'rumble']) {
-                writeDat(`${flag}/${databaseName}.dat`, flagDat(databaseName, finalList, flag, readDat(`${flag}/${databaseName}.dat`)))
-            }
-        }
     }
 
     await browser.close()
