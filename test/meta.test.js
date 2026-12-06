@@ -90,6 +90,8 @@ test('gameRegion uses the country for single-language PAL releases', () => {
     assert.strictEqual(gameRegion({ languages: ['En', 'Fr'] }, plist), 'Europe')
     assert.strictEqual(gameRegion({}, plist), 'Europe')
     assert.strictEqual(gameRegion({ languages: ['Ja'] }, 'https://psxdatacenter.com/psx2/jlist2.html'), 'Japan')
+    assert.strictEqual(gameRegion({ serial: 'SLKA-25442' }, 'https://psxdatacenter.com/psx2/jlist2.html'), 'Korea')
+    assert.strictEqual(gameName({ name: 'Super Shot Soccer', serial: 'SCKA-01001' }, 'https://psxdatacenter.com/jlist.html', 1, 1), 'Super Shot Soccer (Korea)')
 })
 
 test('gameName adds the region, languages and disc', () => {
