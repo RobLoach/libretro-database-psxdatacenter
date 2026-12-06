@@ -47,6 +47,7 @@ test('flagDat keeps existing entries and appends new serials', () => {
     const games = [
         { name: 'Ape Escape (France)', serial: 'SCES-02028', rumble: 1 },
         { name: 'Ape Escape (Germany)', serial: 'SCES-02029', rumble: 1 },
+        { name: 'Ape Escape (Germany) (Listed Twice)', serial: 'SCES-02029', rumble: 1 },
     ]
     assert.strictEqual(flagDat('Sony - PlayStation', games, 'rumble', existing), existing + '\ngame (\n\tcomment "Ape Escape (Germany)"\n\trumble 1\n\trom ( serial "SCES-02029" )\n)\n')
 })
